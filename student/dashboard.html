@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Student Dashboard - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header" style="text-align: center;">
+                <img src="../assets/images/logo.png" alt="Logo"
+                    style="width: 70px; height: 70px; border-radius: 50%; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                <h2>Rajavadar School</h2>
+                <p>Student Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html" class="active"><i>📊</i> Dashboard</a></li>
+                <li><a href="profile.html"><i>👤</i> Profile</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Student Dashboard</h1>
+                    <p id="studentInfo"></p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">S</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Profile Card -->
+            <div class="stats-grid">
+                <div class="stat-card" style="grid-column: span 2;">
+                    <div style="display: flex; align-items: center; gap: 2rem;">
+                        <div style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem;"
+                            id="photoPlaceholder"></div>
+                        <div>
+                            <h2 id="studentName"></h2>
+                            <p id="studentClass"></p>
+                            <p id="studentRoll"></p>
+                            <p id="studentId"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="attendancePercentage">0%</div>
+                    <div class="stat-label">Attendance</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-value" id="averageMarks">0</div>
+                    <div class="stat-label">Average Marks</div>
+                </div>
+            </div>
+
+            <!-- Recent Notices -->
+            <div class="table-container">
+                <h2>Recent Notices</h2>
+                <div id="recentNotices"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('student')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+
+        // Display student info
+        document.getElementById('studentInfo').textContent = `Welcome, ${user.name}`;
+        document.getElementById('studentName').textContent = user.name;
+        document.getElementById('studentClass').textContent = `Class: ${user.class}`;
+        document.getElementById('studentRoll').textContent = `Roll No: ${user.rollNumber}`;
+        document.getElementById('studentId').textContent = `ID: ${user.studentId}`;
+
+        if (user.photoUrl && user.photoUrl.startsWith('data:image')) {
+            document.getElementById('photoPlaceholder').innerHTML = `<img src="${user.photoUrl}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
+        } else {
+            document.getElementById('photoPlaceholder').textContent = user.name.charAt(0);
+        }
+
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                // Load attendance
+                const attendanceRes = await api.getAttendanceByStudent(user.studentId);
+
+                if (attendanceRes.success) {
+                    const total = attendanceRes.attendance.length;
+                    const present = attendanceRes.attendance.filter(a => a.status === 'Present').length;
+                    const percentage = total > 0 ? ((present / total) * 100).toFixed(1) : 0;
+                    document.getElementById('attendancePercentage').textContent = percentage + '%';
+                }
+
+                // Load results
+                const resultsRes = await api.getResultsByStudent(user.studentId);
+
+                if (resultsRes.success && resultsRes.results.length > 0) {
+                    const totalMarks = resultsRes.results.reduce((sum, r) => sum + r.marks, 0);
+                    const totalSubjects = resultsRes.results.length;
+                    const average = (totalMarks / totalSubjects).toFixed(1);
+                    document.getElementById('averageMarks').textContent = average;
+                }
+
+                // Load recent notices
+                const noticesRes = await api.getNotices('Student');
+
+                if (noticesRes.success) {
+                    const container = document.getElementById('recentNotices');
+                    container.innerHTML = '';
+
+                    noticesRes.notices.slice(0, 3).forEach(notice => {
+                        const date = new Date(notice.date).toLocaleDateString();
+                        const card = document.createElement('div');
+                        card.className = 'stat-card';
+                        card.innerHTML = `
+                            <h3>${notice.title}</h3>
+                            <p style="margin: 0.5rem 0;">${notice.content.substring(0, 100)}${notice.content.length > 100 ? '...' : ''}</p>
+                            <div style="color: #666; font-size: 0.9rem;">${date}</div>
+                        `;
+                        container.appendChild(card);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadDashboard();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results Management - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Admin Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="students.html"><i>👥</i> Students</a></li>
+                <li><a href="teachers.html"><i>👨‍🏫</i> Teachers</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html" class="active"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+                <li><a href="reports.html"><i>📈</i> Reports</a></li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Results Management</h1>
+                    <p>View student results</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+            
+            <!-- Filters -->
+            <div class="search-box">
+                <select id="classFilter" class="filter-select">
+                    <option value="">All Classes</option>
+                    <option value="1">Class 1</option>
+                    <option value="2">Class 2</option>
+                    <option value="3">Class 3</option>
+                    <option value="4">Class 4</option>
+                    <option value="5">Class 5</option>
+                    <option value="6">Class 6</option>
+                    <option value="7">Class 7</option>
+                    <option value="8">Class 8</option>
+                </select>
+                <select id="termFilter" class="filter-select">
+                    <option value="">All Terms</option>
+                    <option value="Term 1">Term 1</option>
+                    <option value="Term 2">Term 2</option>
+                </select>
+            </div>
+            
+            <!-- Results Table -->
+            <div class="table-container">
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Class</th>
+                            <th>Subject</th>
+                            <th>Marks</th>
+                            <th>Max Marks</th>
+                            <th>Percentage</th>
+                            <th>Term</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsList">
+                        <tr>
+                            <td colspan="8" style="text-align: center;">Select filters to view results</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('admin')) {
+            window.location.href = '../index.html';
+        }
+        
+        // Load results
+        async function loadResults() {
+            const classFilter = document.getElementById('classFilter').value;
+            const termFilter = document.getElementById('termFilter').value;
+            
+            if (!classFilter) {
+                document.getElementById('resultsList').innerHTML = '<tr><td colspan="8" style="text-align: center;">Please select a class</td></tr>';
+                return;
+            }
+            
+            try {
+                const response = await api.getResultsByClass(classFilter, termFilter);
+                
+                if (response.success) {
+                    const tbody = document.getElementById('resultsList');
+                    tbody.innerHTML = '';
+                    
+                    // Get student names
+                    const studentsRes = await api.getStudents(classFilter);
+                    const students = {};
+                    studentsRes.students.forEach(s => students[s.studentId] = s.name);
+                    
+                    response.results.forEach(result => {
+                        const row = tbody.insertRow();
+                        const percentage = (result.marks / result.maxMarks * 100).toFixed(1);
+                        
+                        row.innerHTML = `
+                            <td>${result.studentId}</td>
+                            <td>${students[result.studentId] || 'Unknown'}</td>
+                            <td>Class ${result.class}</td>
+                            <td>${result.subject}</td>
+                            <td>${result.marks}</td>
+                            <td>${result.maxMarks}</td>
+                            <td>${percentage}%</td>
+                            <td>${result.term}</td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading results:', error);
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('classFilter').addEventListener('change', loadResults);
+        document.getElementById('termFilter').addEventListener('change', loadResults);
+        
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+    </script>
+</body>
+</html>

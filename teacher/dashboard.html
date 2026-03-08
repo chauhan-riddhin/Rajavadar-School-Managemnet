@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Teacher Dashboard - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header" style="text-align: center;">
+                <img src="../assets/images/logo.png" alt="Logo"
+                    style="width: 70px; height: 70px; border-radius: 50%; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                <h2>Rajavadar School</h2>
+                <p>Teacher Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html" class="active"><i>📊</i> Dashboard</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>My Dashboard</h1>
+                    <p id="teacherInfo">Welcome back</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">T</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- My Class Info -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value" id="totalStudents">0</div>
+                    <div class="stat-label">Students in My Class</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-value" id="todayAttendance">0</div>
+                    <div class="stat-label">Today's Attendance</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-value" id="pendingTasks">0</div>
+                    <div class="stat-label">Pending Tasks</div>
+                </div>
+            </div>
+
+            <!-- My Class Students -->
+            <div class="table-container">
+                <h2>My Class Students</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Roll No</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Father's Name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsList">
+                        <tr>
+                            <td colspan="4" style="text-align: center;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('teacher')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+        document.getElementById('teacherInfo').textContent = `${user.name} - Class ${user.assignedClass}`;
+
+        // Load dashboard data
+        async function loadDashboard() {
+            if (!user.assignedClass) {
+                document.getElementById('studentsList').innerHTML = '<tr><td colspan="4" style="text-align: center;">No class assigned</td></tr>';
+                return;
+            }
+
+            try {
+                // Load students
+                const studentsRes = await api.getStudents(user.assignedClass);
+
+                if (studentsRes.success) {
+                    document.getElementById('totalStudents').textContent = studentsRes.students.length;
+
+                    const tbody = document.getElementById('studentsList');
+                    tbody.innerHTML = '';
+
+                    studentsRes.students.sort((a, b) => a.rollNumber - b.rollNumber).forEach(student => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${student.rollNumber}</td>
+                            <td>${student.studentId}</td>
+                            <td>${student.name}</td>
+                            <td>${student.fatherName}</td>
+                        `;
+                    });
+                }
+
+                // Load today's attendance
+                const today = new Date().toISOString().split('T')[0];
+                const attendanceRes = await api.getAttendanceByClass(user.assignedClass, today);
+
+                if (attendanceRes.success) {
+                    document.getElementById('todayAttendance').textContent = attendanceRes.attendance.length;
+                }
+
+                // Load pending tasks (assignments posted today)
+                const assignmentsRes = await api.getAssignments(user.assignedClass);
+                if (assignmentsRes.success) {
+                    const today = new Date().toISOString().split('T')[0];
+                    const todayAssignments = assignmentsRes.assignments.filter(a =>
+                        a.date.split('T')[0] === today
+                    );
+                    document.getElementById('pendingTasks').textContent = todayAssignments.length;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadDashboard();
+    </script>
+</body>
+
+</html>

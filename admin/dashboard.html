@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Admin Dashboard - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header" style="text-align: center;">
+                <img src="../assets/images/logo.png" alt="Logo"
+                    style="width: 70px; height: 70px; border-radius: 50%; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                <h2>Rajavadar School</h2>
+                <p>Admin Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html" class="active"><i>📊</i> Dashboard</a></li>
+                <li><a href="students.html"><i>👥</i> Students</a></li>
+                <li><a href="teachers.html"><i>👨‍🏫</i> Teachers</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+                <li><a href="reports.html"><i>📈</i> Reports</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Dashboard</h1>
+                    <p>Welcome back, Admin</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="statsContainer">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value" id="totalStudents">0</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">👨‍🏫</div>
+                    <div class="stat-value" id="totalTeachers">0</div>
+                    <div class="stat-label">Total Teachers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-value" id="totalClasses">0</div>
+                    <div class="stat-label">Total Classes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="todayAttendance">0</div>
+                    <div class="stat-label">Today's Attendance</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Class-wise Students</h3>
+                    <canvas id="classChart" style="height: 300px;"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Attendance Statistics</h3>
+                    <canvas id="attendanceChart" style="height: 300px;"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Monthly Attendance</h3>
+                    <canvas id="monthlyChart" style="height: 300px;"></canvas>
+                </div>
+            </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="table-container" style="margin-top: 2rem;">
+        <h2>Recent Activities</h2>
+        <table id="activitiesTable">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>User Role</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody id="activitiesList">
+                <tr>
+                    <td colspan="4" style="text-align: center;">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/charts.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('admin')) {
+            window.location.href = '../index.html';
+        }
+
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                const stats = await api.getClassStats();
+
+                if (stats.success) {
+                    document.getElementById('totalStudents').textContent = stats.stats.totalStudents || 0;
+                    document.getElementById('totalTeachers').textContent = stats.stats.totalTeachers || 0;
+                    document.getElementById('totalClasses').textContent = stats.stats.totalClasses || 0;
+
+                    // Load attendance stats
+                    const attendanceStats = await api.getAttendanceStats();
+                    if (attendanceStats.success) {
+                        document.getElementById('todayAttendance').textContent = attendanceStats.stats.present || 0;
+                    }
+
+                    // Create class chart
+                    if (stats.stats.classDistribution) {
+                        const classLabels = Object.keys(stats.stats.classDistribution);
+                        const classData = Object.values(stats.stats.classDistribution);
+
+                        const ctx = document.getElementById('classChart').getContext('2d');
+                        chartUtils.createBarChart(ctx, classLabels, classData, 'Number of Students');
+                    }
+
+                    // Load monthly data
+                    const today = new Date();
+                    const monthlyStats = await api.getMonthlyAttendanceChart(
+                        today.getMonth() + 1,
+                        today.getFullYear()
+                    );
+
+                    if (monthlyStats.success) {
+                        const dates = Object.keys(monthlyStats.stats);
+                        const presentData = dates.map(d => monthlyStats.stats[d].present || 0);
+                        const absentData = dates.map(d => monthlyStats.stats[d].absent || 0);
+
+                        const ctx = document.getElementById('monthlyChart').getContext('2d');
+                        chartUtils.createLineChart(ctx, dates, [
+                            {
+                                label: 'Present',
+                                data: presentData,
+                                borderColor: '#48bb78',
+                                backgroundColor: 'rgba(72, 187, 120, 0.1)',
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Absent',
+                                data: absentData,
+                                borderColor: '#f56565',
+                                backgroundColor: 'rgba(245, 101, 101, 0.1)',
+                                tension: 0.4
+                            }
+                        ]);
+                    }
+                }
+
+                // Load activities
+                const activitiesRes = await api.getActivities();
+                if (activitiesRes.success) {
+                    const tbody = document.getElementById('activitiesList');
+                    tbody.innerHTML = '';
+                    if (activitiesRes.activities.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No recent activities found.</td></tr>';
+                    } else {
+                        // Sort by time descending and take top 10
+                        const recent10 = activitiesRes.activities
+                            .sort((a, b) => new Date(b.time) - new Date(a.time))
+                            .slice(0, 10);
+
+                        recent10.forEach(activity => {
+                            const row = tbody.insertRow();
+                            const dateObj = new Date(activity.time);
+                            const formattedTime = dateObj.toLocaleString('en-IN', {
+                                day: '2-digit', month: 'short', year: 'numeric',
+                                hour: '2-digit', minute: '2-digit', hour12: true
+                            });
+
+                            row.innerHTML = `
+                                    <td>${formattedTime}</td>
+                                    <td><span style="padding: 2px 8px; border-radius: 12px; background: #e2e8f0; font-size: 0.85em;">${activity.userRole}</span></td>
+                                    <td><strong>${activity.action}</strong></td>
+                                    <td>${activity.description}</td>
+                                `;
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Sidebar toggle for mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Load data on page load
+        loadDashboard();
+    </script>
+</body>
+
+</html>

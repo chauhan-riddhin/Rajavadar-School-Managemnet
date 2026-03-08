@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Admin Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="students.html"><i>👥</i> Students</a></li>
+                <li><a href="teachers.html"><i>👨‍🏫</i> Teachers</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html" class="active"><i>📚</i> Assignments</a></li>
+                <li><a href="reports.html"><i>📈</i> Reports</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Assignments</h1>
+                    <p>Manage homework and assignments</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Add Assignment Form -->
+            <div class="form-container">
+                <h2>Upload New Assignment</h2>
+                <form id="assignmentForm" class="form-grid">
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="title" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="description" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Class</label>
+                        <select id="class" class="form-control" required>
+                            <option value="">Select Class</option>
+                            <option value="1">Class 1</option>
+                            <option value="2">Class 2</option>
+                            <option value="3">Class 3</option>
+                            <option value="4">Class 4</option>
+                            <option value="5">Class 5</option>
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Subject</label>
+                        <select id="subject" class="form-control" required>
+                            <option value="">Select Subject</option>
+                            <option value="Maths">Mathematics</option>
+                            <option value="Science">Science</option>
+                            <option value="English">English</option>
+                            <option value="Gujarati">Gujarati</option>
+                            <option value="Hindi">Hindi</option>
+                            <option value="Social Science">Social Science</option>
+                            <option value="Sanskrit">Sanskrit</option>
+                            <option value="PT- Picture">PT- Picture</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Assignment Photo (optional)</label>
+                        <input type="file" id="fileUpload" class="form-control" accept="image/*"
+                            onchange="handleFileUpload()">
+                        <input type="hidden" id="fileUrl">
+                    </div>
+                    <div class="form-group" style="grid-column: 1/-1;">
+                        <button type="submit" class="btn btn-primary">Upload Assignment</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Filter -->
+            <div class="search-box">
+                <select id="classFilter" class="filter-select">
+                    <option value="">All Classes</option>
+                    <option value="1">Class 1</option>
+                    <option value="2">Class 2</option>
+                    <option value="3">Class 3</option>
+                    <option value="4">Class 4</option>
+                    <option value="5">Class 5</option>
+                    <option value="6">Class 6</option>
+                    <option value="7">Class 7</option>
+                    <option value="8">Class 8</option>
+                </select>
+            </div>
+
+            <!-- Assignments List -->
+            <div class="table-container">
+                <h2>Recent Assignments</h2>
+                <div id="assignmentsList"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('admin')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+
+        // Load assignments
+        async function loadAssignments() {
+            const classFilter = document.getElementById('classFilter').value;
+
+            try {
+                const response = await api.getAssignments(classFilter);
+
+                if (response.success) {
+                    const container = document.getElementById('assignmentsList');
+                    container.innerHTML = '';
+
+                    response.assignments.forEach(assignment => {
+                        const date = new Date(assignment.date).toLocaleDateString();
+                        const card = document.createElement('div');
+                        card.className = 'stat-card';
+                        card.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <h3>${assignment.title}</h3>
+                                <button class="btn btn-sm btn-danger" onclick="deleteAssignment('${assignment.id}')">Delete</button>
+                            </div>
+                            <p style="margin: 1rem 0; color: #666;">${assignment.description}</p>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <span><strong>Class:</strong> ${assignment.class}</span>
+                                <span><strong>Subject:</strong> ${assignment.subject}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; color: #666; font-size: 0.9rem;">
+                                <span>Posted by: ${assignment.postedBy}</span>
+                                <span>Date: ${date}</span>
+                            </div>
+                            ${assignment.fileUrl ? `<a href="${assignment.fileUrl}" target="_blank" class="btn btn-sm btn-primary" style="margin-top: 1rem;">Download File</a>` : ''}
+                        `;
+                        container.appendChild(card);
+                    });
+
+                    if (response.assignments.length === 0) {
+                        container.innerHTML = '<p style="text-align: center; padding: 2rem;">No assignments found</p>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading assignments:', error);
+            }
+        }
+
+        // Add assignment
+        document.getElementById('assignmentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const assignmentData = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                class: document.getElementById('class').value,
+                subject: document.getElementById('subject').value,
+                postedBy: user.username,
+                fileUrl: document.getElementById('fileUrl').value
+            };
+
+            try {
+                const response = await api.addAssignment(assignmentData);
+
+                if (response.success) {
+                    alert('Assignment uploaded successfully!');
+                    document.getElementById('assignmentForm').reset();
+                    loadAssignments();
+                } else {
+                    alert('Error uploading assignment: ' + response.error);
+                }
+            } catch (error) {
+                alert('Error uploading assignment');
+            }
+        });
+
+        // Delete assignment
+        window.deleteAssignment = async function (id) {
+            if (confirm('Are you sure you want to delete this assignment?')) {
+                try {
+                    const response = await api.deleteAssignment(id);
+
+                    if (response.success) {
+                        alert('Assignment deleted successfully!');
+                        loadAssignments();
+                    } else {
+                        alert('Error deleting assignment: ' + response.error);
+                    }
+                } catch (error) {
+                    alert('Error deleting assignment');
+                }
+            }
+        };
+
+        // Handle assignment photo upload and compression
+        function handleFileUpload() {
+            const fileInput = document.getElementById('fileUpload');
+            const hiddenInput = document.getElementById('fileUrl');
+            const file = fileInput.files[0];
+
+            if (file) {
+                // Ensure it's an image
+                if (!file.type.startsWith('image/')) {
+                    alert('Please select an image file for the assignment.');
+                    fileInput.value = '';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = new Image();
+                    img.onload = function () {
+                        const canvas = document.createElement('canvas');
+
+                        // Set max dimensions for the assignment photo
+                        const MAX_WIDTH = 800;
+                        const MAX_HEIGHT = 800;
+                        let width = img.width;
+                        let height = img.height;
+
+                        // Calculate new dimensions proportional to max size
+                        if (width > height) {
+                            if (width > MAX_WIDTH) {
+                                height *= MAX_WIDTH / width;
+                                width = MAX_WIDTH;
+                            }
+                        } else {
+                            if (height > MAX_HEIGHT) {
+                                width *= MAX_HEIGHT / height;
+                                height = MAX_HEIGHT;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = "#FFFFFF";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // Compress heavily so it fits inside a Google Sheet cell (max 50,000 chars roughly)
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+                        hiddenInput.value = dataUrl;
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('classFilter').addEventListener('change', loadAssignments);
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadAssignments();
+    </script>
+</body>
+
+</html>

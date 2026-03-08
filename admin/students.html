@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Students Management - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Admin Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="students.html" class="active"><i>👥</i> Students</a></li>
+                <li><a href="teachers.html"><i>👨‍🏫</i> Teachers</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+                <li><a href="reports.html"><i>📈</i> Reports</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Students Management</h1>
+                    <p>Manage student records</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Add Student Form -->
+            <div class="form-container">
+                <h2>Add New Student</h2>
+                <form id="studentForm" class="form-grid">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Father's Name</label>
+                        <input type="text" id="fatherName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Mother's Name</label>
+                        <input type="text" id="motherName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Birth</label>
+                        <input type="date" id="dob" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select id="gender" class="form-control" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Class</label>
+                        <select id="class" class="form-control" required>
+                            <option value="">Select Class</option>
+                            <option value="1">Class 1</option>
+                            <option value="2">Class 2</option>
+                            <option value="3">Class 3</option>
+                            <option value="4">Class 4</option>
+                            <option value="5">Class 5</option>
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" id="address" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="phone" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Student Photo</label>
+                        <input type="file" id="photoFile" accept="image/*" class="form-control"
+                            onchange="handlePhotoUpload(event, 'photoUrl')">
+                        <input type="hidden" id="photoUrl">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="text" id="password" class="form-control" value="student123">
+                    </div>
+                    <div class="form-group" style="grid-column: 1/-1;">
+                        <button type="submit" class="btn btn-primary">Add Student</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Search and Filter -->
+            <div class="search-box">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search students...">
+                <select id="classFilter" class="filter-select">
+                    <option value="">All Classes</option>
+                    <option value="1">Class 1</option>
+                    <option value="2">Class 2</option>
+                    <option value="3">Class 3</option>
+                    <option value="4">Class 4</option>
+                    <option value="5">Class 5</option>
+                    <option value="6">Class 6</option>
+                    <option value="7">Class 7</option>
+                    <option value="8">Class 8</option>
+                </select>
+            </div>
+
+            <!-- Students Table -->
+            <div class="table-container">
+                <table id="studentsTable">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Gender</th>
+                            <th>Class</th>
+                            <th>Roll No</th>
+                            <th>Father's Name</th>
+                            <th>Phone</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsList">
+                        <tr>
+                            <td colspan="7" style="text-align: center;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div id="editModal"
+        style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000;">
+        <div style="background: white; max-width: 500px; margin: 50px auto; padding: 2rem; border-radius: 15px;">
+            <h2>Edit Student</h2>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="editName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Father's Name</label>
+                    <input type="text" id="editFatherName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Mother's Name</label>
+                    <input type="text" id="editMotherName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Gender</label>
+                    <select id="editGender" class="form-control" required>
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Class</label>
+                    <select id="editClass" class="form-control" required>
+                        <option value="1">Class 1</option>
+                        <option value="2">Class 2</option>
+                        <option value="3">Class 3</option>
+                        <option value="4">Class 4</option>
+                        <option value="5">Class 5</option>
+                        <option value="6">Class 6</option>
+                        <option value="7">Class 7</option>
+                        <option value="8">Class 8</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" id="editAddress" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Student Photo</label>
+                    <input type="file" id="editPhotoFile" accept="image/*" class="form-control"
+                        onchange="handlePhotoUpload(event, 'editPhotoUrl')">
+                    <input type="hidden" id="editPhotoUrl">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" id="editPhone" class="form-control" required>
+                </div>
+                <div class="action-buttons">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                    <button type="button" class="btn btn-danger" onclick="closeEditModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/idcard.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('admin')) {
+            window.location.href = '../index.html';
+        }
+
+        // Load students
+        async function loadStudents() {
+            try {
+                const classFilter = document.getElementById('classFilter').value;
+                const response = await api.getStudents(classFilter);
+
+                if (response.success) {
+                    const tbody = document.getElementById('studentsList');
+                    tbody.innerHTML = '';
+
+                    response.students.forEach(student => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${student.studentId}</td>
+                            <td>${student.name}</td>
+                            <td>${student.gender || 'N/A'}</td>
+                            <td>Class ${student.class}</td>
+                            <td>${student.rollNumber}</td>
+                            <td>${student.fatherName}</td>
+                            <td>${student.phone}</td>
+                            <td class="action-buttons">
+                                <button class="btn btn-sm btn-primary" onclick="editStudent('${student.id}')">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteStudent('${student.id}')">Delete</button>
+                                <button class="btn btn-sm btn-success" onclick="generateIDCard('${student.id}')">ID Card</button>
+                            </td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+            }
+        }
+
+        // Add student
+        document.getElementById('studentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const studentData = {
+                name: document.getElementById('name').value,
+                fatherName: document.getElementById('fatherName').value,
+                motherName: document.getElementById('motherName').value,
+                dob: document.getElementById('dob').value,
+                gender: document.getElementById('gender').value,
+                class: document.getElementById('class').value,
+                address: document.getElementById('address').value,
+                phone: document.getElementById('phone').value,
+                photoUrl: document.getElementById('photoUrl').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                const response = await api.addStudent(studentData);
+
+                if (response.success) {
+                    try { api.addActivity('Admin', 'Add Student', `Added student ${studentData.name}`); } catch (e) { }
+                    alert('Student added successfully!');
+                    document.getElementById('studentForm').reset();
+                    loadStudents();
+                } else {
+                    alert('Error adding student: ' + response.error);
+                }
+            } catch (error) {
+                alert('Error adding student');
+            }
+        });
+
+        // Edit student
+        async function editStudent(id) {
+            try {
+                const response = await api.getStudentById(id);
+
+                if (response.success) {
+                    document.getElementById('editId').value = response.student.id;
+                    document.getElementById('editName').value = response.student.name;
+                    document.getElementById('editFatherName').value = response.student.fatherName;
+                    document.getElementById('editMotherName').value = response.student.motherName;
+
+                    document.getElementById('editGender').value = response.student.gender || '';
+
+                    document.getElementById('editClass').value = response.student.class;
+                    document.getElementById('editAddress').value = response.student.address;
+                    document.getElementById('editPhone').value = response.student.phone;
+                    document.getElementById('editPhotoUrl').value = response.student.photoUrl || '';
+
+                    document.getElementById('editModal').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Error loading student details');
+            }
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const studentData = {
+                id: document.getElementById('editId').value,
+                name: document.getElementById('editName').value,
+                fatherName: document.getElementById('editFatherName').value,
+                motherName: document.getElementById('editMotherName').value,
+                gender: document.getElementById('editGender').value,
+                class: document.getElementById('editClass').value,
+                address: document.getElementById('editAddress').value,
+                phone: document.getElementById('editPhone').value,
+                photoUrl: document.getElementById('editPhotoUrl').value
+            };
+
+            try {
+                const response = await api.editStudent(studentData);
+
+                if (response.success) {
+                    try { api.addActivity('Admin', 'Edit Student', `Updated student ${studentData.name}`); } catch (e) { }
+                    alert('Student updated successfully!');
+                    closeEditModal();
+                    loadStudents();
+                } else {
+                    alert('Error updating student: ' + response.error);
+                }
+            } catch (error) {
+                alert('Error updating student');
+            }
+        });
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        // Delete student
+        async function deleteStudent(id) {
+            if (confirm('Are you sure you want to delete this student?')) {
+                try {
+                    const response = await api.deleteStudent(id);
+
+                    if (response.success) {
+                        alert('Student deleted successfully!');
+                        loadStudents();
+                    } else {
+                        alert('Error deleting student: ' + response.error);
+                    }
+                } catch (error) {
+                    alert('Error deleting student');
+                }
+            }
+        }
+
+        // Generate ID Card
+        async function generateIDCard(id) {
+            try {
+                const response = await api.getStudentById(id);
+
+                if (response.success) {
+                    idCard.printIDCard(response.student);
+                }
+            } catch (error) {
+                alert('Error generating ID card');
+            }
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function () {
+            const searchTerm = this.value.toLowerCase();
+            const rows = document.querySelectorAll('#studentsList tr');
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+
+        // Filter by class
+        document.getElementById('classFilter').addEventListener('change', loadStudents);
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // File upload to Base64 (Compressed for Google Sheets sizing)
+        function handlePhotoUpload(event, targetId) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const MAX_SIZE = 150;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        }
+                    } else {
+                        if (height > MAX_SIZE) {
+                            width *= MAX_SIZE / height;
+                            height = MAX_SIZE;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Convert to base64
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    document.getElementById(targetId).value = dataUrl;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Initial load
+        loadStudents();
+    </script>
+</body>
+
+</html>

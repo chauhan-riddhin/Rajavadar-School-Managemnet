@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Admin Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="students.html"><i>👥</i> Students</a></li>
+                <li><a href="teachers.html"><i>👨‍🏫</i> Teachers</a></li>
+                <li><a href="attendance.html" class="active"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+                <li><a href="reports.html"><i>📈</i> Reports</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Attendance Management</h1>
+                    <p>View attendance records</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Filters -->
+            <div class="search-box">
+                <select id="classFilter" class="filter-select">
+                    <option value="">All Classes</option>
+                    <option value="1">Class 1</option>
+                    <option value="2">Class 2</option>
+                    <option value="3">Class 3</option>
+                    <option value="4">Class 4</option>
+                    <option value="5">Class 5</option>
+                    <option value="6">Class 6</option>
+                    <option value="7">Class 7</option>
+                    <option value="8">Class 8</option>
+                </select>
+                <input type="date" id="dateFilter" class="filter-select" value="<?php echo date('Y-m-d'); ?>">
+            </div>
+
+            <!-- Attendance Table -->
+            <div class="table-container">
+                <table id="attendanceTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Class</th>
+                            <th>Status</th>
+                            <th>Teacher Name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceList">
+                        <tr>
+                            <td colspan="6" style="text-align: center;">Select filters to view attendance</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Summary -->
+            <div class="stats-grid" style="margin-top: 2rem;">
+                <div class="stat-card">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-value" id="presentCount">0</div>
+                    <div class="stat-label">Present</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">❌</div>
+                    <div class="stat-value" id="absentCount">0</div>
+                    <div class="stat-label">Absent</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="attendancePercentage">0%</div>
+                    <div class="stat-label">Attendance %</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('admin')) {
+            window.location.href = '../index.html';
+        }
+
+        // Load attendance
+        async function loadAttendance() {
+            const classFilter = document.getElementById('classFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+
+            if (!classFilter) {
+                document.getElementById('attendanceList').innerHTML = '<tr><td colspan="6" style="text-align: center;">Please select a class</td></tr>';
+                return;
+            }
+
+            try {
+                const response = await api.getAttendanceByClass(classFilter, dateFilter);
+
+                if (response.success) {
+                    const tbody = document.getElementById('attendanceList');
+                    tbody.innerHTML = '';
+
+                    let present = 0;
+                    let absent = 0;
+
+                    // Get student names
+                    const studentsRes = await api.getStudents(classFilter);
+                    const students = {};
+                    studentsRes.students.forEach(s => students[s.studentId] = s.name);
+
+                    response.attendance.forEach(record => {
+                        const row = tbody.insertRow();
+                        const date = new Date(record.date).toLocaleDateString();
+
+                        row.innerHTML = `
+                            <td>${date}</td>
+                            <td>${record.studentId}</td>
+                            <td>${record.studentName || students[record.studentId] || 'Unknown'}</td>
+                            <td>Class ${record.class}</td>
+                            <td><span style="color: ${record.status === 'Present' ? 'green' : 'red'}">${record.status}</span></td>
+                            <td>${record.teacherName || 'Unknown'}</td>
+                        `;
+
+                        if (record.status === 'Present') present++;
+                        else absent++;
+                    });
+
+                    // Update summary
+                    document.getElementById('presentCount').textContent = present;
+                    document.getElementById('absentCount').textContent = absent;
+
+                    const total = present + absent;
+                    const percentage = total > 0 ? ((present / total) * 100).toFixed(1) : 0;
+                    document.getElementById('attendancePercentage').textContent = percentage + '%';
+                }
+            } catch (error) {
+                console.error('Error loading attendance:', error);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('classFilter').addEventListener('change', loadAttendance);
+        document.getElementById('dateFilter').addEventListener('change', loadAttendance);
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+    </script>
+</body>
+
+</html>

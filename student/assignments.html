@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Student Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="profile.html"><i>👤</i> Profile</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html" class="active"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Assignments</h1>
+                    <p>Download homework and assignments</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">S</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Filter -->
+            <div class="search-box">
+                <select id="subjectFilter" class="filter-select">
+                    <option value="">All Subjects</option>
+                    <option value="Math">Mathematics</option>
+                    <option value="Science">Science</option>
+                    <option value="English">English</option>
+                    <option value="Gujarati">Gujarati</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Social Science">Social Science</option>
+                </select>
+            </div>
+
+            <!-- Assignments List -->
+            <div class="table-container">
+                <h2>Recent Assignments</h2>
+                <div id="assignmentsList"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('student')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+
+        // Load assignments
+        async function loadAssignments() {
+            const subjectFilter = document.getElementById('subjectFilter').value;
+
+            try {
+                const response = await api.getAssignments(user.class);
+
+                if (response.success) {
+                    let assignments = response.assignments;
+
+                    if (subjectFilter) {
+                        assignments = assignments.filter(a => a.subject === subjectFilter);
+                    }
+
+                    const container = document.getElementById('assignmentsList');
+                    container.innerHTML = '';
+
+                    assignments.forEach(assignment => {
+                        const date = new Date(assignment.date).toLocaleDateString();
+                        const card = document.createElement('div');
+                        card.className = 'stat-card';
+                        card.innerHTML = `
+                            <h3>${assignment.title}</h3>
+                            <p style="margin: 1rem 0; color: #666;">${assignment.description}</p>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-bottom: 1rem;">
+                                <span><strong>Subject:</strong> ${assignment.subject}</span>
+                                <span><strong>Posted:</strong> ${date}</span>
+                            </div>
+                            ${assignment.fileUrl ?
+                                `<a href="${assignment.fileUrl}" target="_blank" ${assignment.fileUrl.startsWith('data:') ? 'download="assignment"' : ''} class="btn btn-primary">Download File</a>` :
+                                '<p><em>No file attached</em></p>'
+                            }
+                        `;
+                        container.appendChild(card);
+                    });
+
+                    if (assignments.length === 0) {
+                        container.innerHTML = '<p style="text-align: center; padding: 2rem;">No assignments found</p>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading assignments:', error);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('subjectFilter').addEventListener('change', loadAssignments);
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadAssignments();
+    </script>
+</body>
+
+</html>

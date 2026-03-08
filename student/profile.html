@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Student Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="profile.html" class="active"><i>👤</i> Profile</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>My Profile</h1>
+                    <p>View your information and ID card</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">S</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- ID Card -->
+            <div class="form-container">
+                <h2>Student ID Card</h2>
+                <div class="id-card" id="idCard">
+                    <div class="id-card-header">
+                        <h3>Rajavadar Primary School</h3>
+                        <p>Rajavadar</p>
+                    </div>
+                    <div class="id-card-photo" id="photoContainer">
+                        <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem;"
+                            id="photoInitial"></div>
+                    </div>
+                    <div class="id-card-body">
+                        <div class="id-card-info" id="studentDetails"></div>
+                        <div class="id-card-qr" id="qrcode"></div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 2rem;">
+                    <button class="btn btn-success" onclick="printIDCard()">Print ID Card</button>
+                </div>
+            </div>
+
+            <!-- Personal Information -->
+            <div class="table-container">
+                <h2>Personal Information</h2>
+                <table>
+                    <tr>
+                        <th>Full Name</th>
+                        <td id="profileName"></td>
+                    </tr>
+                    <tr>
+                        <th>Father's Name</th>
+                        <td id="profileFather"></td>
+                    </tr>
+                    <tr>
+                        <th>Mother's Name</th>
+                        <td id="profileMother"></td>
+                    </tr>
+                    <tr>
+                        <th>Date of Birth</th>
+                        <td id="profileDob"></td>
+                    </tr>
+                    <tr>
+                        <th>Class</th>
+                        <td id="profileClass"></td>
+                    </tr>
+                    <tr>
+                        <th>Roll Number</th>
+                        <td id="profileRoll"></td>
+                    </tr>
+                    <tr>
+                        <th>Student ID</th>
+                        <td id="profileStudentId"></td>
+                    </tr>
+                    <tr>
+                        <th>Address</th>
+                        <td id="profileAddress"></td>
+                    </tr>
+                    <tr>
+                        <th>Phone</th>
+                        <td id="profilePhone"></td>
+                    </tr>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/idcard.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('student')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+
+        // Load student details
+        async function loadProfile() {
+            try {
+                const response = await api.getStudentById(user.studentId);
+
+                if (response.success) {
+                    const student = response.student;
+
+                    // Update profile info
+                    document.getElementById('profileName').textContent = student.name;
+                    document.getElementById('profileFather').textContent = student.fatherName;
+                    document.getElementById('profileMother').textContent = student.motherName;
+                    document.getElementById('profileDob').textContent = new Date(student.dob).toLocaleDateString();
+                    document.getElementById('profileClass').textContent = `Class ${student.class}`;
+                    document.getElementById('profileRoll').textContent = student.rollNumber;
+                    document.getElementById('profileStudentId').textContent = student.studentId;
+                    document.getElementById('profileAddress').textContent = student.address;
+                    document.getElementById('profilePhone').textContent = student.phone;
+
+                    // Update ID card
+                    if (student.photoUrl && student.photoUrl.startsWith('data:image')) {
+                        document.getElementById('photoContainer').innerHTML = `<img src="${student.photoUrl}" alt="Student Photo">`;
+                    } else {
+                        document.getElementById('photoInitial').textContent = student.name.charAt(0);
+                    }
+                    document.getElementById('studentDetails').innerHTML = `
+                        <p><strong>Name:</strong> ${student.name}</p>
+                        <p><strong>Class:</strong> ${student.class}</p>
+                        <p><strong>Roll No:</strong> ${student.rollNumber}</p>
+                        <p><strong>ID:</strong> ${student.studentId}</p>
+                    `;
+
+                    // Generate QR code
+                    idCard.generateQRCode('qrcode', student);
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+
+        // Print ID card
+        function printIDCard() {
+            const studentImg = document.querySelector('#photoContainer img');
+            const student = {
+                name: document.getElementById('profileName').textContent,
+                class: document.getElementById('profileClass').textContent.replace('Class ', ''),
+                rollNumber: document.getElementById('profileRoll').textContent,
+                studentId: document.getElementById('profileStudentId').textContent,
+                photoUrl: studentImg ? studentImg.src : null
+            };
+            idCard.printIDCard(student);
+        }
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadProfile();
+    </script>
+</body>
+
+</html>

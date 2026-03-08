@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Results - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Teacher Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html" class="active"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Manage Results</h1>
+                    <p id="classInfo"></p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">T</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Add Result Form -->
+            <div class="form-container">
+                <h2>Add Result</h2>
+                <form id="resultForm" class="form-grid">
+                    <div class="form-group">
+                        <label>Student</label>
+                        <select id="studentId" class="form-control" required>
+                            <option value="">Select Student</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: 1/-1;">
+                        <label>Enter Marks for Subjects (Leave blank if not applicable)</label>
+                        <div
+                            style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-top: 10px; align-items: center;">
+                            <div style="font-weight: bold;">Subject</div>
+                            <div style="font-weight: bold;">Obtained Marks</div>
+                            <div style="font-weight: bold;">Max Marks</div>
+
+                            <div>Hindi</div>
+                            <div><input type="number" id="marks_Hindi" data-subject="Hindi"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_Hindi" data-subject="Hindi"
+                                    class="form-control subject-max" min="0" value="40"></div>
+
+                            <div>English</div>
+                            <div><input type="number" id="marks_English" data-subject="English"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_English" data-subject="English"
+                                    class="form-control subject-max" min="0" value="40"></div>
+
+                            <div>Maths</div>
+                            <div><input type="number" id="marks_Maths" data-subject="Maths"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_Maths" data-subject="Maths"
+                                    class="form-control subject-max" min="0" value="40"></div>
+
+                            <div>Science</div>
+                            <div><input type="number" id="marks_Science" data-subject="Science"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_Science" data-subject="Science"
+                                    class="form-control subject-max" min="0" value="40"></div>
+
+                            <div>Social Science</div>
+                            <div><input type="number" id="marks_Social_Science" data-subject="Social Science"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_Social_Science" data-subject="Social Science"
+                                    class="form-control subject-max" min="0" value="50"></div>
+
+                            <div>Sanskrit</div>
+                            <div><input type="number" id="marks_Sanskrit" data-subject="Sanskrit"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_Sanskrit" data-subject="Sanskrit"
+                                    class="form-control subject-max" min="0" value="40"></div>
+
+                            <div>Gujarati</div>
+                            <div><input type="number" id="marks_Gujarati" data-subject="Gujarati"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_Gujarati" data-subject="Gujarati"
+                                    class="form-control subject-max" min="0" value="40"></div>
+
+                            <div>PT- Picture</div>
+                            <div><input type="number" id="marks_PT_Picture" data-subject="PT- Picture"
+                                    class="form-control subject-marks" min="0"></div>
+                            <div><input type="number" id="max_PT_Picture" data-subject="PT- Picture"
+                                    class="form-control subject-max" min="0" value="40"></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Term</label>
+                        <select id="term" class="form-control" required>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: 1/-1;">
+                        <button type="submit" class="btn btn-primary">Add Result</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Table -->
+            <div class="table-container">
+                <h2>Recent Results</h2>
+                <div class="search-box">
+                    <select id="studentFilter" class="filter-select">
+                        <option value="">All Students</option>
+                    </select>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Subject</th>
+                            <th>Marks</th>
+                            <th>Max Marks</th>
+                            <th>Percentage</th>
+                            <th>Term</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsList">
+                        <tr>
+                            <td colspan="6" style="text-align: center;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('teacher')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+        document.getElementById('classInfo').textContent = `Class ${user.assignedClass}`;
+
+        let students = [];
+
+        // Load students
+        async function loadStudents() {
+            if (!user.assignedClass) return;
+
+            try {
+                const response = await api.getStudents(user.assignedClass);
+
+                if (response.success) {
+                    students = response.students;
+
+                    const studentSelect = document.getElementById('studentId');
+                    const studentFilter = document.getElementById('studentFilter');
+
+                    students.forEach(student => {
+                        studentSelect.innerHTML += `<option value="${student.studentId}">${student.name} (${student.rollNumber})</option>`;
+                        studentFilter.innerHTML += `<option value="${student.studentId}">${student.name}</option>`;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+            }
+        }
+
+        // Load results
+        async function loadResults() {
+            const studentId = document.getElementById('studentFilter').value;
+
+            try {
+                let results = [];
+
+                if (studentId) {
+                    const response = await api.getResultsByStudent(studentId);
+                    if (response.success) {
+                        results = response.results;
+                    }
+                } else {
+                    // Get all results for the class
+                    const response = await api.getResultsByClass(user.assignedClass);
+                    if (response.success) {
+                        results = response.results;
+                    }
+                }
+
+                const tbody = document.getElementById('resultsList');
+                tbody.innerHTML = '';
+
+                results.forEach(result => {
+                    const student = students.find(s => s.studentId === result.studentId);
+                    const percentage = (result.marks / result.maxMarks * 100).toFixed(1);
+
+                    const row = tbody.insertRow();
+                    row.innerHTML = `
+                        <td>${student ? student.name : result.studentId}</td>
+                        <td>${result.subject}</td>
+                        <td>${result.marks}</td>
+                        <td>${result.maxMarks}</td>
+                        <td>${percentage}%</td>
+                        <td>${result.term}</td>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error loading results:', error);
+            }
+        }
+
+        // Add result
+        document.getElementById('resultForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const resultsData = [];
+            const markInputs = document.querySelectorAll('.subject-marks');
+            const maxInputs = document.querySelectorAll('.subject-max');
+
+            markInputs.forEach((input, index) => {
+                const marksVal = input.value;
+                if (marksVal && marksVal.trim() !== '') {
+                    resultsData.push({
+                        subject: input.getAttribute('data-subject'),
+                        marks: parseInt(marksVal),
+                        maxMarks: parseInt(maxInputs[index].value || 0)
+                    });
+                }
+            });
+
+            if (resultsData.length === 0) {
+                alert('Please enter marks for at least one subject.');
+                return;
+            }
+
+            const payload = {
+                studentId: document.getElementById('studentId').value,
+                class: user.assignedClass,
+                term: document.getElementById('term').value,
+                teacherId: user.id,
+                results: resultsData
+            };
+
+            try {
+                const response = await api.addFullResult(payload);
+
+                if (response.success) {
+                    alert('Results added successfully!');
+                    document.getElementById('resultForm').reset();
+                    // Reset max marks defaults
+                    document.getElementById('max_Hindi').value = 40;
+                    document.getElementById('max_English').value = 40;
+                    document.getElementById('max_Maths').value = 40;
+                    document.getElementById('max_Science').value = 40;
+                    document.getElementById('max_Social_Science').value = 50;
+                    document.getElementById('max_Sanskrit').value = 40;
+                    document.getElementById('max_Gujarati').value = 40;
+                    document.getElementById('max_PT_Picture').value = 40;
+                    loadResults();
+                } else {
+                    alert('Error adding result: ' + response.error);
+                }
+            } catch (error) {
+                alert('Error adding result');
+            }
+        });
+
+        // Event listeners
+        document.getElementById('studentFilter').addEventListener('change', loadResults);
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadStudents().then(() => loadResults());
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notices - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Student Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="profile.html"><i>👤</i> Profile</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="notices.html" class="active"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Notice Board</h1>
+                    <p>View school notices</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">S</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+            
+            <!-- Notices List -->
+            <div class="table-container">
+                <h2>Notices for Students</h2>
+                <div id="noticesList"></div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('student')) {
+            window.location.href = '../index.html';
+        }
+        
+        // Load notices
+        async function loadNotices() {
+            try {
+                const response = await api.getNotices('Student');
+                
+                if (response.success) {
+                    const container = document.getElementById('noticesList');
+                    container.innerHTML = '';
+                    
+                    response.notices.forEach(notice => {
+                        const date = new Date(notice.date).toLocaleDateString();
+                        const card = document.createElement('div');
+                        card.className = 'stat-card';
+                        card.innerHTML = `
+                            <h3>${notice.title}</h3>
+                            <p style="margin: 1rem 0;">${notice.content}</p>
+                            <div style="display: flex; justify-content: space-between; color: #666; font-size: 0.9rem;">
+                                <span>Posted by: ${notice.postedBy}</span>
+                                <span>Date: ${date}</span>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                    
+                    if (response.notices.length === 0) {
+                        container.innerHTML = '<p style="text-align: center; padding: 2rem;">No notices found</p>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading notices:', error);
+            }
+        }
+        
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+        
+        // Initial load
+        loadNotices();
+    </script>
+</body>
+</html>

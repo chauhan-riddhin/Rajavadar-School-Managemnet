@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Admin Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="students.html"><i>👥</i> Students</a></li>
+                <li><a href="teachers.html"><i>👨‍🏫</i> Teachers</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+                <li><a href="reports.html" class="active"><i>📈</i> Reports</a></li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Reports</h1>
+                    <p>Generate and export reports</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+            
+            <!-- Report Generation -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Student Report</h3>
+                    <div class="form-group">
+                        <label>Select Class</label>
+                        <select id="studentClass" class="form-control">
+                            <option value="">All Classes</option>
+                            <option value="1">Class 1</option>
+                            <option value="2">Class 2</option>
+                            <option value="3">Class 3</option>
+                            <option value="4">Class 4</option>
+                            <option value="5">Class 5</option>
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                        </select>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="exportStudentReport()">Export CSV</button>
+                        <button class="btn btn-success" onclick="exportStudentReportPDF()">Export PDF</button>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3>Attendance Report</h3>
+                    <div class="form-group">
+                        <label>Select Month</label>
+                        <input type="month" id="attendanceMonth" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Select Class</label>
+                        <select id="attendanceClass" class="form-control">
+                            <option value="">All Classes</option>
+                            <option value="1">Class 1</option>
+                            <option value="2">Class 2</option>
+                            <option value="3">Class 3</option>
+                            <option value="4">Class 4</option>
+                            <option value="5">Class 5</option>
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                        </select>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="exportAttendanceReport()">Export CSV</button>
+                        <button class="btn btn-success" onclick="exportAttendanceReportPDF()">Export PDF</button>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3>Results Report</h3>
+                    <div class="form-group">
+                        <label>Select Class</label>
+                        <select id="resultClass" class="form-control">
+                            <option value="">All Classes</option>
+                            <option value="1">Class 1</option>
+                            <option value="2">Class 2</option>
+                            <option value="3">Class 3</option>
+                            <option value="4">Class 4</option>
+                            <option value="5">Class 5</option>
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Term</label>
+                        <select id="resultTerm" class="form-control">
+                            <option value="">All Terms</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                        </select>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="exportResultReport()">Export CSV</button>
+                        <button class="btn btn-success" onclick="exportResultReportPDF()">Export PDF</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Preview -->
+            <div class="table-container">
+                <h3>Preview</h3>
+                <div id="reportPreview">Select a report type to preview</div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('admin')) {
+            window.location.href = '../index.html';
+        }
+        
+        // Export functions
+        async function exportStudentReport() {
+            const className = document.getElementById('studentClass').value;
+            
+            try {
+                const response = await api.getStudents(className);
+                
+                if (response.success) {
+                    const csv = convertToCSV(response.students, ['studentId', 'name', 'class', 'rollNumber', 'fatherName', 'phone']);
+                    downloadCSV(csv, 'student_report.csv');
+                }
+            } catch (error) {
+                alert('Error generating report');
+            }
+        }
+        
+        async function exportStudentReportPDF() {
+            const className = document.getElementById('studentClass').value;
+            
+            try {
+                const response = await api.getStudents(className);
+                
+                if (response.success) {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+                    
+                    doc.setFontSize(18);
+                    doc.text('Student Report - Rajavadar Primary School', 20, 20);
+                    doc.setFontSize(12);
+                    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 20, 30);
+                    
+                    let y = 40;
+                    response.students.forEach((student, index) => {
+                        if (y > 270) {
+                            doc.addPage();
+                            y = 20;
+                        }
+                        
+                        doc.text(`${index + 1}. ${student.name} (${student.studentId}) - Class ${student.class}, Roll: ${student.rollNumber}`, 20, y);
+                        y += 10;
+                    });
+                    
+                    doc.save('student_report.pdf');
+                }
+            } catch (error) {
+                alert('Error generating PDF');
+            }
+        }
+        
+        async function exportAttendanceReport() {
+            const className = document.getElementById('attendanceClass').value;
+            const monthYear = document.getElementById('attendanceMonth').value;
+            
+            if (!className || !monthYear) {
+                alert('Please select both class and month');
+                return;
+            }
+            
+            const [year, month] = monthYear.split('-');
+            
+            try {
+                const response = await api.getMonthlyReport(className, parseInt(month), parseInt(year));
+                
+                if (response.success) {
+                    const data = [];
+                    const studentsRes = await api.getStudents(className);
+                    
+                    studentsRes.students.forEach(student => {
+                        const stats = response.report[student.studentId] || { present: 0, absent: 0, total: 0 };
+                        data.push({
+                            studentId: student.studentId,
+                            name: student.name,
+                            present: stats.present,
+                            absent: stats.absent,
+                            total: stats.total,
+                            percentage: stats.total > 0 ? ((stats.present / stats.total) * 100).toFixed(1) : 0
+                        });
+                    });
+                    
+                    const csv = convertToCSV(data, ['studentId', 'name', 'present', 'absent', 'total', 'percentage']);
+                    downloadCSV(csv, 'attendance_report.csv');
+                }
+            } catch (error) {
+                alert('Error generating report');
+            }
+        }
+        
+        function convertToCSV(data, fields) {
+            const header = fields.join(',');
+            const rows = data.map(item => 
+                fields.map(f => `"${item[f] || ''}"`).join(',')
+            );
+            return [header, ...rows].join('\n');
+        }
+        
+        function downloadCSV(csv, filename) {
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+    </script>
+</body>
+</html>

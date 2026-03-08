@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Results - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #printableResult,
+            #printableResult * {
+                visibility: visible;
+            }
+
+            #printableResult {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                display: block !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Student Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="profile.html"><i>👤</i> Profile</a></li>
+                <li><a href="results.html" class="active"><i>📝</i> Results</a></li>
+                <li><a href="attendance.html"><i>📋</i> Attendance</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>My Results</h1>
+                    <p>View your academic performance</p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">S</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+
+            <!-- Performance Chart -->
+            <div class="chart-card">
+                <h3>Performance Overview</h3>
+                <canvas id="performanceChart" style="height: 300px;"></canvas>
+            </div>
+
+            <!-- Results Table -->
+            <div class="table-container">
+                <h2>Subject-wise Results</h2>
+                <div class="search-box"
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <select id="termFilter" class="filter-select" style="margin: 0;">
+                        <option value="">All Terms</option>
+                        <option value="Term 1">Term 1</option>
+                        <option value="Term 2">Term 2</option>
+                    </select>
+                    <button onclick="printResult()" class="btn btn-primary"
+                        style="background-color: #d9534f; border-color: #d43f3a;">Print Result Page</button>
+                </div>
+
+                <!-- Printable Result Area -->
+                <div id="printableResult"
+                    style="display: none; background: white; padding: 20px; color: #000; font-family: Arial, sans-serif;">
+                    <h2 style="text-align: center; margin-bottom: 20px; font-weight: normal; font-size: 20px;">Rajavadar
+                        Primary School (<span id="printTerm">ANNUAL Examination-2023</span>)</h2>
+
+                    <table style="width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 5px;">
+                        <tr>
+                            <td style="width: 80px; border: 1px solid #000; padding: 8px; text-align: center;">
+                                <img src="../assets/images/logo.png" alt="Logo" style="width: 60px; height: 60px;"
+                                    onerror="this.style.display='none';">
+                            </td>
+                            <td colspan="5" style="border: 1px solid #000; padding: 10px;">
+                                <h2 style="margin: 0; font-size: 24px; font-weight: normal;">Rajavadar Primary School
+                                </h2>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border: 1px solid #000; padding: 8px;">Roll No. <span
+                                    id="printRollNo" style="margin-left: 20px;"></span></td>
+                            <td colspan="4" style="border: 1px solid #000; padding: 8px;">Name: <span id="printName"
+                                    style="margin-left: 20px;"></span></td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" style="border: 1px solid #000; padding: 8px;">Division:</td>
+                            <td style="border: 1px solid #000; padding: 8px; text-align: center;"><span
+                                    id="printDivision"></span></td>
+                        </tr>
+                        <tr style="background-color: #f9f9f9;">
+                            <td style="border: 1px solid #000; padding: 8px;">slr.</td>
+                            <td style="border: 1px solid #000; padding: 8px;">Subject</td>
+                            <td style="border: 1px solid #000; padding: 8px;">Maximum score</td>
+                            <td style="border: 1px solid #000; padding: 8px;">Cut Off Score</td>
+                            <td style="border: 1px solid #000; padding: 8px;">Obtained Score</td>
+                            <td style="border: 1px solid #000; padding: 8px;">Remarks</td>
+                        </tr>
+                        <tbody id="printSubjectRows">
+                            <!-- Rows populated via JS -->
+                        </tbody>
+                        <tr>
+                            <td colspan="2" style="border: 1px solid #000; padding: 8px;">Total</td>
+                            <td style="border: 1px solid #000; padding: 8px;" id="printTotalMax">250</td>
+                            <td style="border: 1px solid #000; padding: 8px;" id="printTotalCutoff">108</td>
+                            <td style="border: 1px solid #000; padding: 8px;" id="printTotalObtained">201</td>
+                            <td style="border: 1px solid #000; padding: 8px;"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" style="border: 1px solid #000; padding: 8px;">Student Result Pass/Fail:</td>
+                            <td style="border: 1px solid #000; padding: 8px;" id="printStatus">Pass</td>
+                        </tr>
+                    </table>
+                    </table>
+                </div>
+
+                <table id="regularResultsTable">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Marks</th>
+                            <th>Max Marks</th>
+                            <th>Percentage</th>
+                            <th>Grade</th>
+                            <th>Term</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsList">
+                        <tr>
+                            <td colspan="6" style="text-align: center;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/charts.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('student')) {
+            window.location.href = '../index.html';
+        }
+
+        const user = auth.getUser();
+
+        // Calculate grade
+        function getGrade(percentage) {
+            if (percentage >= 90) return 'A+';
+            if (percentage >= 80) return 'A';
+            if (percentage >= 70) return 'B+';
+            if (percentage >= 60) return 'B';
+            if (percentage >= 50) return 'C';
+            if (percentage >= 40) return 'D';
+            return 'F';
+        }
+
+        // Load results
+        async function loadResults() {
+            const termFilter = document.getElementById('termFilter').value;
+
+            try {
+                const response = await api.getResultsByStudent(user.studentId);
+
+                if (response.success) {
+                    let results = response.results;
+
+                    if (termFilter) {
+                        results = results.filter(r => r.term === termFilter);
+                    }
+
+                    const tbody = document.getElementById('resultsList');
+                    tbody.innerHTML = '';
+
+
+                    let printRowsHTML = '';
+                    let totalMax = 0;
+                    let totalCutoff = 0;
+                    let totalObtained = 0;
+                    let isFail = false;
+
+                    results.forEach((result, index) => {
+                        const percentage = parseFloat(result.percentage);
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${result.subject}</td>
+                            <td>${result.marks}</td>
+                            <td>${result.maxMarks}</td>
+                            <td>${percentage}%</td>
+                            <td>${getGrade(percentage)}</td>
+                            <td>${result.term}</td>
+                        `;
+
+                        // Setup print row
+                        const maxM = parseInt(result.maxMarks) || 0;
+                        const cutoff = Math.floor(maxM * 0.35); // assuming 35% is cutoff
+                        const obtM = parseInt(result.marks) || 0;
+                        const remark = obtM >= cutoff ? 'Pass' : 'Fail';
+                        if (remark === 'Fail') isFail = true;
+
+                        totalMax += maxM;
+                        totalCutoff += cutoff;
+                        totalObtained += obtM;
+
+                        printRowsHTML += `
+                            <tr>
+                                <td style="border: 1px solid #000; padding: 8px;">${index + 1}.</td>
+                                <td style="border: 1px solid #000; padding: 8px;">${result.subject}</td>
+                                <td style="border: 1px solid #000; padding: 8px;">${maxM}</td>
+                                <td style="border: 1px solid #000; padding: 8px;">${cutoff}</td>
+                                <td style="border: 1px solid #000; padding: 8px;">${obtM}</td>
+                                <td style="border: 1px solid #000; padding: 8px;">${remark}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Update print form
+                    document.getElementById('printRollNo').innerText = user.rollNumber || 'N/A';
+                    document.getElementById('printName').innerText = user.name || 'N/A';
+                    document.getElementById('printDivision').innerText = user.class || 'N/A';
+                    document.getElementById('printSubjectRows').innerHTML = printRowsHTML;
+                    document.getElementById('printTotalMax').innerText = totalMax;
+                    document.getElementById('printTotalCutoff').innerText = totalCutoff;
+                    document.getElementById('printTotalObtained').innerText = totalObtained;
+                    document.getElementById('printStatus').innerText = isFail ? 'Fail' : 'Pass';
+                    document.getElementById('printTerm').innerText = termFilter || 'All Terms';
+
+                    // Update chart
+                    updateChart(results);
+                }
+            } catch (error) {
+                console.error('Error loading results:', error);
+            }
+        }
+
+        // Update chart
+        function updateChart(results) {
+            const subjects = results.map(r => r.subject);
+            const percentages = results.map(r => parseFloat(r.percentage));
+
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            chartUtils.createBarChart(ctx, subjects, percentages, 'Percentage (%)');
+        }
+
+        // Trigger print
+        function printResult() {
+            // Un-hide printable area before print
+            document.getElementById('printableResult').style.display = 'block';
+            window.print();
+            // Hide it back
+            document.getElementById('printableResult').style.display = 'none';
+        }
+
+        // Event listeners
+        document.getElementById('termFilter').addEventListener('change', loadResults);
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Initial load
+        loadResults();
+    </script>
+</body>
+
+</html>

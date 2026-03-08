@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Rajavadar Primary School</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <div class="dashboard-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Rajavadar School</h2>
+                <p>Teacher Panel</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="dashboard.html"><i>📊</i> Dashboard</a></li>
+                <li><a href="attendance.html" class="active"><i>📋</i> Attendance</a></li>
+                <li><a href="results.html"><i>📝</i> Results</a></li>
+                <li><a href="notices.html"><i>📢</i> Notices</a></li>
+                <li><a href="assignments.html"><i>📚</i> Assignments</a></li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h1>Mark Attendance</h1>
+                    <p id="classInfo"></p>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar">T</div>
+                    <button class="logout-btn" onclick="auth.logout()">Logout</button>
+                </div>
+            </header>
+            
+            <!-- Date Display -->
+            <div class="form-container">
+                <h2>Attendance for: <span id="currentDate"><?php echo date('d/m/Y'); ?></span></h2>
+                <p id="attendanceStatus" style="color: #f56565;"></p>
+            </div>
+            
+            <!-- Attendance Form -->
+            <div class="table-container">
+                <form id="attendanceForm">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsList">
+                            <tr>
+                                <td colspan="4" style="text-align: center;">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div style="margin-top: 2rem; text-align: center;">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">Save Attendance</button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+    
+    <script src="../assets/js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!auth.requireAuth('teacher')) {
+            window.location.href = '../index.html';
+        }
+        
+        const user = auth.getUser();
+        const today = new Date().toISOString().split('T')[0];
+        
+        document.getElementById('classInfo').textContent = `Class ${user.assignedClass}`;
+        
+        // Check if attendance already marked
+        async function checkAttendanceMarked() {
+            if (!user.assignedClass) return true;
+            
+            try {
+                const response = await api.getAttendanceByClass(user.assignedClass, today);
+                
+                if (response.success && response.attendance.length > 0) {
+                    document.getElementById('attendanceStatus').innerHTML = 
+                        '⚠️ Attendance already marked for today. You cannot mark again.';
+                    document.getElementById('submitBtn').disabled = true;
+                    return true;
+                }
+            } catch (error) {
+                console.error('Error checking attendance:', error);
+            }
+            
+            return false;
+        }
+        
+        // Load students
+        async function loadStudents() {
+            if (!user.assignedClass) {
+                document.getElementById('studentsList').innerHTML = 
+                    '<tr><td colspan="4" style="text-align: center;">No class assigned</td></tr>';
+                return;
+            }
+            
+            try {
+                const response = await api.getStudents(user.assignedClass);
+                
+                if (response.success) {
+                    const tbody = document.getElementById('studentsList');
+                    tbody.innerHTML = '';
+                    
+                    response.students.sort((a, b) => a.rollNumber - b.rollNumber).forEach(student => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${student.rollNumber}</td>
+                            <td>${student.studentId}</td>
+                            <td>${student.name}</td>
+                            <td>
+                                <select class="form-control" name="status_${student.studentId}" required>
+                                    <option value="Present">Present</option>
+                                    <option value="Absent">Absent</option>
+                                </select>
+                            </td>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+            }
+        }
+        
+        // Submit attendance
+        document.getElementById('attendanceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (await checkAttendanceMarked()) {
+                alert('Attendance already marked for today!');
+                return;
+            }
+            
+            const selects = document.querySelectorAll('[name^="status_"]');
+            const attendanceData = [];
+            
+            selects.forEach(select => {
+                const studentId = select.name.replace('status_', '');
+                attendanceData.push({
+                    studentId,
+                    class: user.assignedClass,
+                    status: select.value,
+                    teacherId: user.id
+                });
+            });
+            
+            try {
+                let success = true;
+                
+                for (const record of attendanceData) {
+                    const response = await api.markAttendance(record);
+                    if (!response.success) {
+                        success = false;
+                        break;
+                    }
+                }
+                
+                if (success) {
+                    alert('Attendance saved successfully!');
+                    document.getElementById('submitBtn').disabled = true;
+                    document.getElementById('attendanceStatus').innerHTML = 
+                        '✅ Attendance saved for today';
+                } else {
+                    alert('Error saving attendance');
+                }
+            } catch (error) {
+                alert('Error saving attendance');
+            }
+        });
+        
+        // Sidebar toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+        
+        // Initial load
+        checkAttendanceMarked();
+        loadStudents();
+    </script>
+</body>
+</html>
